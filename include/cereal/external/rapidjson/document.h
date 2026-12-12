@@ -45,7 +45,8 @@ CEREAL_RAPIDJSON_DIAG_OFF(terminate) // ignore throwing CEREAL_RAPIDJSON_ASSERT 
 #endif // __GNUC__
 
 #ifndef CEREAL_RAPIDJSON_NOMEMBERITERATORCLASS
-#include <iterator> // std::iterator, std::random_access_iterator_tag
+#include <iterator> // std::random_access_iterator_tag
+#include <cstddef>  // std::ptrdiff_t
 #endif
 
 #if CEREAL_RAPIDJSON_HAS_CXX11_RVALUE_REFS
@@ -99,15 +100,13 @@ struct GenericMember {
  */
 template <bool Const, typename Encoding, typename Allocator>
 class GenericMemberIterator
-    : public std::iterator<std::random_access_iterator_tag
-        , typename internal::MaybeAddConst<Const,GenericMember<Encoding,Allocator> >::Type> {
+{
 
     friend class GenericValue<Encoding,Allocator>;
     template <bool, typename, typename> friend class GenericMemberIterator;
 
     typedef GenericMember<Encoding,Allocator> PlainType;
     typedef typename internal::MaybeAddConst<Const,PlainType>::Type ValueType;
-    typedef std::iterator<std::random_access_iterator_tag,ValueType> BaseType;
 
 public:
     //! Iterator type itself
@@ -117,12 +116,22 @@ public:
     //! Non-constant iterator type
     typedef GenericMemberIterator<false,Encoding,Allocator> NonConstIterator;
 
+    // Iterator traits, defined explicitly (the std::iterator base is deprecated in C++17).
+    // The lowercase names are what std::iterator_traits<> requires; the PascalCase
+    // aliases mirror the names the std::iterator base used to provide.
+    typedef std::random_access_iterator_tag iterator_category;
+    typedef ValueType                       value_type;
+    typedef std::ptrdiff_t                  difference_type;
+    typedef ValueType*                      pointer;
+    typedef ValueType&                      reference;
+    //! Iterator category
+    typedef std::random_access_iterator_tag IteratorCategory;
     //! Pointer to (const) GenericMember
-    typedef typename BaseType::pointer         Pointer;
+    typedef ValueType*                     Pointer;
     //! Reference to (const) GenericMember
-    typedef typename BaseType::reference       Reference;
+    typedef ValueType&                     Reference;
     //! Signed integer type (e.g. \c ptrdiff_t)
-    typedef typename BaseType::difference_type DifferenceType;
+    typedef std::ptrdiff_t                 DifferenceType;
 
     //! Default constructor (singular value)
     /*! Creates an iterator pointing to no element.
